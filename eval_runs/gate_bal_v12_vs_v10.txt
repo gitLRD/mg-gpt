@@ -1,0 +1,5 @@
+FAIL       intrusion  oil 16% > cap 16%
+INDICATIVE judge      TIE: candidate 2.74 vs previous 2.74 (noise 0.04); judge indicative only (kappa 0.29 < 0.6)
+PASS       empty      0.0% (max 5%)
+FAIL       val_loss   3.813 vs previous 3.703 (max +0.05)
+VERDICT: FAIL
