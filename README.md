@@ -142,9 +142,9 @@ python generate.py --prompt "USER: My MGB starts hard in winter.\nASSISTANT: "
 
 | Config   | Params | Hardware       | ~Time to coherence |
 |----------|--------|----------------|--------------------|
-| `nano`   | 1.5M   | CPU            | 30 min             |
-| `small`  | 10M    | MPS (M-series) | 2–4 hrs            |
+| `nano`   | ~7.3M  | CPU            | 30 min             |
+| `small`  | ~30M   | MPS (M-series) | 2–4 hrs            |
 | `medium` | ~51M   | MPS (M-series) | overnight          |
 | `mid`    | ~82M   | MPS (M-series) | ~16 h pretrain + ~4 h fine-tune |
 
-Nano works on CPU. Small benefits from MPS acceleration. The model genuinely needs ~2M+ training tokens before `small` stops overfitting badly.
+(Most of `nano`/`small` is the 50,257-word token table, which is why they are bigger than the layer counts suggest.) Nano works on CPU. Small benefits from MPS acceleration. The model genuinely needs ~2M+ training tokens before `small` stops overfitting badly.

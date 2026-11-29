@@ -41,7 +41,15 @@ parser.add_argument("--lr", type=float, default=3e-4)
 parser.add_argument("--dropout", type=float, default=None, help="Override the config preset's dropout")
 parser.add_argument("--patience", type=int, default=0,
                     help="Stop after N evals without a val-loss improvement (0 = off)")
+parser.add_argument("--seed", type=int, default=None, help="Seed torch/numpy (default: unseeded, as in v7)")
+parser.add_argument("--mask-questions", action="store_true",
+                    help="Train only on answer tokens: needs train_mask.bin from prepare.py --eot")
+parser.add_argument("--no-decay-embeddings", action="store_true",
+                    help="Exclude token/position embeddings from weight decay (v7 and earlier decayed them)")
 args = parser.parse_args()
+if args.seed is not None:
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
 
 # ---------------------------------------------------------------------------
 # Hyperparameters
@@ -101,6 +109,16 @@ def load_tokens(split):
 train_data = load_tokens("train")
 val_data   = load_tokens("val")
 
+train_mask = None
+if args.mask_questions:
+    mpath = os.path.join(data_dir, "train_mask.bin")
+    if not os.path.exists(mpath):
+        print(f"\n❌ {mpath} not found. Run: python data/prepare.py --eot --out-dir {data_dir}")
+        sys.exit(1)
+    train_mask = np.memmap(mpath, dtype=np.uint8, mode='r')
+    assert len(train_mask) == len(train_data), "train_mask.bin and train.bin differ in length"
+    print(f"Loss mask on: {train_mask.mean():.1%} of train tokens are training targets")
+
 with open(os.path.join(data_dir, "meta.json")) as f:
     meta = json.load(f)
 
@@ -141,9 +159,15 @@ if args.resume:
 # ---------------------------------------------------------------------------
 
 # Separate parameters into those that should and shouldn't have weight decay.
-# Embeddings and layer norms shouldn't decay — only weight matrices.
-decay_params     = [p for n, p in model.named_parameters() if p.dim() >= 2]
-no_decay_params  = [p for n, p in model.named_parameters() if p.dim() < 2]
+# Rule: every parameter with 2+ dims decays (this includes the embedding tables,
+# which is what v7 and earlier did); biases and layer norms never decay.
+# --no-decay-embeddings also exempts the embeddings (the usual GPT-2 recipe).
+def _decays(n, p):
+    if p.dim() < 2:
+        return False
+    return not (args.no_decay_embeddings and ("wte" in n or "wpe" in n))
+decay_params     = [p for n, p in model.named_parameters() if _decays(n, p)]
+no_decay_params  = [p for n, p in model.named_parameters() if not _decays(n, p)]
 optim_groups = [
     {"params": decay_params,    "weight_decay": weight_decay},
     {"params": no_decay_params, "weight_decay": 0.0},
@@ -164,6 +188,9 @@ def get_batch(split):
     ix = torch.randint(len(data) - block_size, (batch_size,))
     x = torch.stack([torch.from_numpy(data[i:i+block_size].astype(np.int64)) for i in ix])
     y = torch.stack([torch.from_numpy(data[i+1:i+1+block_size].astype(np.int64)) for i in ix])
+    if split == "train" and train_mask is not None:
+        m = torch.stack([torch.from_numpy(train_mask[i+1:i+1+block_size].astype(np.int64)) for i in ix])
+        y = y.masked_fill(m == 0, -1)   # -1 = ignore_index in the model's loss
     return x.to(device), y.to(device)
 
 

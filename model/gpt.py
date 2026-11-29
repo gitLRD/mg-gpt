@@ -66,16 +66,13 @@ class CausalSelfAttention(nn.Module):
         q = q.view(B, T, self.n_head, head_dim).transpose(1, 2)
         v = v.view(B, T, self.n_head, head_dim).transpose(1, 2)
 
-        # Scaled dot-product attention
-        # Scale by 1/sqrt(head_dim) to keep gradients stable
-        scale = 1.0 / math.sqrt(head_dim)
-        att = (q @ k.transpose(-2, -1)) * scale          # (B, nh, T, T)
-        att = att.masked_fill(self.mask[:, :, :T, :T] == 0, float('-inf'))
-        att = F.softmax(att, dim=-1)
-        att = self.attn_dropout(att)
-
-        # Weighted sum of values
-        y = att @ v                                        # (B, nh, T, head_dim)
+        # Scaled dot-product attention (PyTorch's fused kernel; same maths as the
+        # explicit softmax(QK^T / sqrt(d)) V with a causal mask, just faster).
+        y = F.scaled_dot_product_attention(
+            q, k, v, attn_mask=None,
+            dropout_p=self.attn_dropout.p if self.training else 0.0,
+            is_causal=True,
+        )                                                  # (B, nh, T, head_dim)
         y = y.transpose(1, 2).contiguous().view(B, T, C)  # re-assemble heads
 
         return self.resid_dropout(self.c_proj(y))

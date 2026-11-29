@@ -54,7 +54,13 @@ SHUFFLE_SEED = 1337
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--out-dir", default="data", help="where to write train.bin/val.bin/meta.json")
+parser.add_argument("--eot", action="store_true",
+                    help="Train side only: put <|endoftext|> between documents and also write "
+                         "train_mask.bin (1 = train on this token; USER turns are 0). val.bin is unchanged "
+                         "so val loss stays comparable with v7.")
+parser.add_argument("--skip-extra", nargs="*", default=[], help="extra train dirs to leave out (e.g. data/corpus_topic_qa to rebuild the v10 mix)")
 args = parser.parse_args()
+EXTRA_TRAIN_DIRS = [d for d in EXTRA_TRAIN_DIRS if d not in args.skip_extra]
 OUTPUT_DIR = args.out_dir
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -138,7 +144,31 @@ print(f"\nTrain docs: {len(train_texts):,} | Val docs: {len(val_texts):,} "
 
 print("\nTokenising with GPT-2 BPE...")
 enc = tiktoken.get_encoding("gpt2")
-train_tokens = np.array(enc.encode_ordinary(train_text), dtype=np.uint16)
+if args.eot:
+    EOT = enc.eot_token
+    turn = re.compile(r"(?m)^(?=USER:|ASSISTANT:)")
+    toks, mask = [], []
+    for doc in train_texts:
+        for seg in turn.split(doc):
+            if not seg:
+                continue
+            t = enc.encode_ordinary(seg)
+            if seg.startswith("USER:"):
+                m = [0] * len(t)
+            elif seg.startswith("ASSISTANT:"):
+                lab = len(enc.encode_ordinary("ASSISTANT:"))
+                m = [0] * lab + [1] * (len(t) - lab)   # answer text is trained, the label is given
+            else:
+                m = [1] * len(t)
+            toks += t
+            mask += m
+        toks.append(EOT)
+        mask.append(1)                                  # learn to end a document
+    train_tokens = np.array(toks, dtype=np.uint16)
+    np.array(mask, dtype=np.uint8).tofile(os.path.join(OUTPUT_DIR, "train_mask.bin"))
+    print(f"EOT mode: {sum(mask) / len(mask):.1%} of train tokens are training targets")
+else:
+    train_tokens = np.array(enc.encode_ordinary(train_text), dtype=np.uint16)
 val_tokens = np.array(enc.encode_ordinary(val_text), dtype=np.uint16)
 
 print(f"Train tokens: {len(train_tokens):,}")
@@ -159,6 +189,8 @@ meta = {
     "split": "by thread (md5 of filename stem)",
     "val_threads": sorted(val_stems),
     "corpus_files": [os.path.basename(f) for f in corpus_files],
+    "extra_train_dirs": {d: len(glob.glob(os.path.join(d, "*.txt"))) for d in EXTRA_TRAIN_DIRS},
+    "train_format": "eot+answer-mask" if args.eot else "plain (docs joined by blank line)",
 }
 with open(os.path.join(OUTPUT_DIR, "meta.json"), "w") as f:
     json.dump(meta, f, indent=2)
