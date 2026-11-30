@@ -1,0 +1,11 @@
+{
+ "ckpt": "checkpoints/v13_eot/ckpt_best.pt",
+ "seed": 1,
+ "val_loss": 4.244449190897484,
+ "modes": {
+  "bare": {
+   "n": 143,
+   "empty_rate": 0.0
+  }
+ }
+}

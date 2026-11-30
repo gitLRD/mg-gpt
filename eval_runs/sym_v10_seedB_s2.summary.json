@@ -1,0 +1,11 @@
+{
+ "ckpt": "checkpoints/v10_seedB/ckpt_best.pt",
+ "seed": 2,
+ "val_loss": 3.712646799000431,
+ "modes": {
+  "bare": {
+   "n": 36,
+   "empty_rate": 0.0
+  }
+ }
+}
