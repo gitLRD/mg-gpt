@@ -60,3 +60,6 @@ data/v8_*/
 data/v10_*/
 data/v12_*/
 data/v13_*/
+
+# visitors' own words: never commit
+data/eval/real_questions.jsonl

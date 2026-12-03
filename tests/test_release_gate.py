@@ -104,3 +104,25 @@ def test_low_kappa_indicative(tmp_path):
     r = g.evaluate(_manifest(tmp_path, _version(tmp_path, "c"), _version(tmp_path, "p"), kappa=0.3))
     assert r["checks"]["judge"]["status"] == "INDICATIVE"
     assert r["verdict"] == "PASS"
+
+
+def test_val_summary_overrides_summary(tmp_path):
+    """Symptom-set summaries have no val loss; val_summary points the gate at the balanced ones."""
+    cand = _version(tmp_path, "c", val=None)
+    prev = _version(tmp_path, "p", val=None)
+    assert g.evaluate(_manifest(tmp_path, cand, prev))["verdict"] == "INCOMPLETE"
+    cand["val_summary"] = _version(tmp_path, "cv", val=3.7)["summary"]
+    prev["val_summary"] = _version(tmp_path, "pv", val=3.9)["summary"]
+    r = g.evaluate(_manifest(tmp_path, cand, prev))
+    assert r["checks"]["val_loss"]["status"] == "PASS", r
+    prev["val_summary"] = _version(tmp_path, "pv2", val=3.5)["summary"]
+    r = g.evaluate(_manifest(tmp_path, cand, prev))
+    assert r["checks"]["val_loss"]["status"] == "FAIL", r
+
+
+def test_make_manifest_shape():
+    from evals.make_manifest import manifest
+    bal, sym = manifest("c", "p", "bal"), manifest("c", "p", "sym")
+    assert "val_summary" not in bal["candidate"]
+    assert sym["candidate"]["val_summary"][0] == "eval_runs/bal_c_s0.summary.json"
+    assert sym["previous"]["eval"][2] == "eval_runs/sym_p_s2.jsonl"

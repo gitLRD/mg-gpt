@@ -9,6 +9,8 @@ them after seeing results; if they are wrong, change them in a commit that says 
 
 Manifest: {"candidate": V, "previous": V, "agreement": "agreement.json"} where
 V = {"name", "eval": [3 jsonl], "judge": [3 jsonl], "summary": [3 json]}.
+Optional V["val_summary"]: summaries to read val loss from, for runs (the symptom set) whose own
+summaries do not record it. Same val.bin, so the number is the same; no threshold is affected.
 """
 import json
 import statistics
@@ -81,8 +83,12 @@ def evaluate(m):
     empties = [mode["empty_rate"] for s in sums for mode in s["modes"].values()]
     e = statistics.mean(empties)
     checks["empty"] = {"status": "PASS" if e <= EMPTY_MAX else "FAIL", "detail": f"{e:.1%} (max {EMPTY_MAX:.0%})"}
-    cv = next((s["val_loss"] for s in sums if s.get("val_loss") is not None), None)
-    pv = next((s["val_loss"] for s in (json.load(open(p)) for p in prev["summary"]) if s.get("val_loss") is not None), None)
+    def _val(v):
+        for path in v.get("val_summary") or v["summary"]:
+            vl = json.load(open(path)).get("val_loss")
+            if vl is not None:
+                return vl
+    cv, pv = _val(cand), _val(prev)
     if cv is None or pv is None:
         return {"checks": checks, "verdict": "INCOMPLETE", "problems": ["val loss missing in a summary"]}
     checks["val_loss"] = {"status": "PASS" if cv <= pv + VAL_LOSS_MAX_WORSE else "FAIL",
