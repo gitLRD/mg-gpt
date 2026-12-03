@@ -1,0 +1,36 @@
+
+=== balanced (143 questions): topics over their cap  [gate list -> strict list]
+  v10         none                                   -> none
+  v10_seedB   oil 16%                                -> none
+  v10_seedC   none                                   -> none
+  v7          oil 16%                                -> none
+  v12         oil 16%                                -> none
+  v13_eot     body 17%                               -> body 17%
+  mid82       none                                   -> none
+  v10lp1      none                                   -> none
+  v10lp2      none                                   -> none
+=== balanced (143 questions): candidates outside the spread of v10, v10_seedB, v10_seedC (strict list)
+  v7          electrical worse (6% vs 2%-3%)
+  v12         electrical worse (6% vs 2%-3%)
+  v13_eot     oil better (6% vs 8%-11%); body worse (17% vs 8%-12%)
+  mid82       all inside
+  v10lp1      oil better (6% vs 8%-11%)
+  v10lp2      fuel better (1% vs 4%-6%); oil better (5% vs 8%-11%); body better (6% vs 8%-12%)
+
+=== symptom (36 questions): topics over their cap  [gate list -> strict list]
+  v10         electrical 18%, oil 18%                -> none
+  v10_seedB   oil 20%                                -> none
+  v10_seedC   cooling 21%, oil 19%                   -> cooling 21%
+  v7          oil 22%, body 19%                      -> body 19%
+  v12         oil 21%, body 19%                      -> body 19%
+  v13_eot     cooling 19%, oil 18%                   -> cooling 19%
+  mid82       cooling 19%, electrical 23%, oil 22%   -> cooling 19%, electrical 18%
+  v10lp1      none                                   -> none
+  v10lp2      none                                   -> none
+=== symptom (36 questions): candidates outside the spread of v10, v10_seedB, v10_seedC (strict list)
+  v7          fuel worse (14% vs 4%-8%); oil worse (12% vs 7%-9%); body worse (19% vs 9%-17%); gearbox worse (10% vs 5%-6%); susp worse (12% vs 8%-9%)
+  v12         body worse (19% vs 9%-17%); gearbox worse (8% vs 5%-6%)
+  v13_eot     fuel better (2% vs 4%-8%); gearbox better (2% vs 5%-6%); susp worse (11% vs 8%-9%)
+  mid82       brakes better (2% vs 4%-10%); electrical worse (18% vs 4%-7%); oil worse (14% vs 7%-9%); gearbox worse (8% vs 5%-6%); susp better (3% vs 8%-9%)
+  v10lp1      fuel worse (10% vs 4%-8%); brakes better (1% vs 4%-10%); electrical better (1% vs 4%-7%); oil better (5% vs 7%-9%)
+  v10lp2      fuel better (1% vs 4%-8%); brakes better (1% vs 4%-10%); electrical better (1% vs 4%-7%); oil better (1% vs 7%-9%); gearbox better (3% vs 5%-6%); susp better (2% vs 8%-9%)

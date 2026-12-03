@@ -1,0 +1,5 @@
+FAIL       intrusion  cooling 21% > cap 17%; oil 19% > cap 17%
+INDICATIVE judge      TIE: candidate 2.90 vs previous 3.04 (noise 0.23); judge indicative only (kappa 0.29 < 0.6)
+PASS       empty      0.0% (max 5%)
+PASS       val_loss   3.734 vs previous 3.703 (max +0.05)
+VERDICT: FAIL

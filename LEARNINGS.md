@@ -89,7 +89,9 @@ the NAS with a checksum verify before local deletion).
 143 labelled questions x 3 seeds, bare mode, temp 0.6. Fuel words appear in only 5.4% of
 replies to non-fuel questions (own-topic replies: 36 per 1,000 words vs 1.1 elsewhere), so the
 "v7 loves fuel" finding is not reproduced on this set. Cooling (16.7%, cap 17.8%, mostly
-"head gasket" and "coolant") and oil (16.4%, over its 15.7% cap) leak most. The old ~23% fuel
+"head gasket" and "coolant") and oil (16.4%, over its 15.7% cap) leak most. (Later check: oil is 11.5% without the
+word "seal(s)", which mostly matches door/boot seals, so it is under its cap; see
+docs/EVAL_CASE_STUDY.md section 6.) The old ~23% fuel
 number came from 30 questions, several fuel-heavy; the same lexicon reproduces it on the old
 replies, so the difference is the questions, not the word list. Not retuned. Oil's cap is low
 because oil is only 10.5% of questions. Other notes: pytest needs `-p no:typeguard` (global

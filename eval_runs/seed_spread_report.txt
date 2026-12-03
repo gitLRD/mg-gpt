@@ -1,0 +1,49 @@
+== bal set; reference trainings: v10, v10_seedB, v10_seedC
+-- v7
+  val loss       refs 3.703-3.734  candidate 3.731  -> inside
+  judge (1-5)    refs 2.74-2.83  candidate 2.68  -> worse
+  leak electrical refs 6%-9%  candidate 13%  -> worse
+-- v12
+  val loss       refs 3.703-3.734  candidate 3.813  -> worse
+  judge (1-5)    refs 2.74-2.83  candidate 2.74  -> inside
+-- v13_eot
+  val loss       refs 3.703-3.734  candidate 4.244  -> worse
+  judge (1-5)    refs 2.74-2.83  candidate 2.39  -> worse
+  leak body      refs 8%-12%  candidate 17%  -> worse
+  leak gearbox   refs 8%-10%  candidate 15%  -> worse
+-- mid82
+  val loss       refs 3.703-3.734  candidate 3.708  -> inside
+  judge (1-5)    refs 2.74-2.83  candidate 2.75  -> inside
+  leak electrical refs 6%-9%  candidate 12%  -> worse
+  leak gearbox   refs 8%-10%  candidate 14%  -> worse
+
+== sym set; reference trainings: v10, v10_seedB, v10_seedC
+-- v7
+  val loss       refs 3.703-3.734  candidate 3.731  -> inside
+  judge (1-5)    refs 2.90-3.05  candidate 3.03  -> inside
+  leak fuel      refs 4%-8%  candidate 14%  -> worse
+  leak oil       refs 18%-20%  candidate 22%  -> worse
+  leak body      refs 9%-17%  candidate 19%  -> worse
+  leak gearbox   refs 6%-7%  candidate 10%  -> worse
+  leak susp      refs 8%-9%  candidate 12%  -> worse
+  leak price     refs 2%-2%  candidate 5%  -> worse
+-- v12
+  val loss       refs 3.703-3.734  candidate 3.813  -> worse
+  judge (1-5)    refs 2.90-3.05  candidate 2.83  -> worse
+  leak electrical refs 11%-18%  candidate 8%  -> better
+  leak body      refs 9%-17%  candidate 19%  -> worse
+  leak gearbox   refs 6%-7%  candidate 10%  -> worse
+-- v13_eot
+  val loss       refs 3.703-3.734  candidate 4.244  -> worse
+  judge (1-5)    refs 2.90-3.05  candidate 2.67  -> worse
+  leak fuel      refs 4%-8%  candidate 2%  -> better
+  leak gearbox   refs 6%-7%  candidate 4%  -> better
+  leak susp      refs 8%-9%  candidate 11%  -> worse
+-- mid82
+  val loss       refs 3.703-3.734  candidate 3.708  -> inside
+  judge (1-5)    refs 2.90-3.05  candidate 3.02  -> inside
+  leak electrical refs 11%-18%  candidate 23%  -> worse
+  leak oil       refs 18%-20%  candidate 22%  -> worse
+  leak susp      refs 8%-9%  candidate 3%  -> better
+  leak price     refs 2%-2%  candidate 0%  -> better
+
