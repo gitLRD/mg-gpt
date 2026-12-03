@@ -208,7 +208,8 @@ class GPT(nn.Module):
 
     @torch.no_grad()
     def generate(self, idx, max_new_tokens, temperature=1.0, top_k=None,
-                 top_p=None, repetition_penalty=1.0, stop_token_sequences=None):
+                 top_p=None, repetition_penalty=1.0, stop_token_sequences=None,
+                 logit_bias=None):
         """
         Autoregressively generate tokens given a prompt.
 
@@ -223,6 +224,8 @@ class GPT(nn.Module):
         stop_token_sequences: list of token-id lists; if the generated tail
                             matches any of these, generation halts and the
                             stop sequence is stripped from the output.
+        logit_bias:         optional 1-D tensor (vocab_size) added to the logits
+                            each step, after temperature. None = off.
         """
         stop_seqs = stop_token_sequences or []
         prompt_len = idx.size(1)
@@ -234,6 +237,8 @@ class GPT(nn.Module):
 
             logits, _ = self(idx_cond)
             logits = logits[:, -1, :] / temperature  # (B, vocab_size)
+            if logit_bias is not None:
+                logits = logits + logit_bias.to(logits.device)
 
             # Repetition penalty (CTRL formulation): only applied to tokens that
             # have actually been generated this turn, not to the prompt itself —

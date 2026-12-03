@@ -161,6 +161,8 @@ def main():
     ap.add_argument("--top-k", type=int, default=50)
     ap.add_argument("--top-p", type=float, default=0.9)
     ap.add_argument("--rep-penalty", type=float, default=1.15)
+    ap.add_argument("--topic-penalty", type=float, default=0.0,
+                    help="experiment: push down keywords of topics the question does not mention (evals/topic_bias.py)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None, help="JSONL of raw generations")
     ap.add_argument("--no-val", action="store_true")
@@ -188,6 +190,9 @@ def main():
         print(f"val loss on {args.data_dir}/val.bin: {vl:.4f}  ({nwin} windows of {cfg.block_size})")
 
     persona = load_personas()[args.persona]
+    if args.topic_penalty:
+        from evals.topic_bias import bias_for, topic_token_ids
+        ids_by_topic = topic_token_ids(enc)
     if args.questions:
         from evals.questions import load_questions
         prompts = load_questions(args.questions)
@@ -211,7 +216,8 @@ def main():
             with torch.no_grad():
                 gen = model.generate(x, max_new_tokens=args.max_new, temperature=args.temperature,
                                      top_k=args.top_k, top_p=args.top_p,
-                                     repetition_penalty=args.rep_penalty, stop_token_sequences=STOP)
+                                     repetition_penalty=args.rep_penalty, stop_token_sequences=STOP,
+                                     logit_bias=bias_for(q, args.topic_penalty, ids_by_topic) if args.topic_penalty else None)
             raw = enc.decode(gen[0].tolist()[len(ptoks):])
             clean = postprocess(raw)
             n += 1
