@@ -103,3 +103,13 @@ stdev 0.07 (so the gate's "tie" band is about +/-0.07). By question topic: cooli
 electrical 2.7, fuel 2.6, gearbox 2.5, susp 2.5, price 2.5, body 2.5, oil 2.2. Cooling being
 both the most over-used topic and the best-scored fits "the model is good at what it says most".
 No hand-score check yet, so MIN_KAPPA stays unset and the gate says INCOMPLETE until it is done.
+
+## 2026-12-10: first RL run (GRPO on v10)
+
+Full numbers in `docs/RL_CASE_STUDY.md`. Short version for later:
+
+- **A cheap keyword reward is optimised, not satisfied.** Reward up in 3 of 3 seeds, controls flat, leakage down to 14-16%. But the pairwise judge did not prefer the RL models to v10 (balanced 32-46% of decided pairs, symptom 23-31%), and seed 1 echoed the question (59% word overlap vs 34%).
+- **Random rewards are not neutral.** The two scrambled-reward controls drifted toward oil and cooling leakage (over the caps on both sets), so a no-signal control is worth running.
+- **Val loss rise (3.743-3.754) is not specific to the reward**: a control ended at 3.745 too.
+- **Ops:** a 250-step run is about 55 minutes on MPS (13 s/step) when memory is free, 100 minutes when Lightroom and others are competing. The Mac sleeping mid-run cost 3.8 hours until the queue ran under `caffeinate`; Claude Code stops background jobs when memory is critical. There is no resume-from-checkpoint in `rl/grpo.py`.
+- **Not checked:** whether the model recites memorised answers to the training questions (they overlap the supervised data); your hand scores on RL replies; hyperparameters other than the first guess (lr 1e-5, beta 0.04).

@@ -446,7 +446,111 @@ python train.py --config medium
 
 ---
 
-**Last updated:** May 21, 2026  
+## Part 14: Reinforcement learning (GRPO), and what it did here
+
+Everything above is **supervised** learning. This part adds **reinforcement learning (RL)**
+and explains the small loop in `rl/grpo.py`. Results are in `docs/RL_CASE_STUDY.md`.
+
+### 14.1: Supervised vs reinforcement, in one picture
+
+- **Supervised** (pretraining and the MG fine-tune): the model reads text that is already
+  written and learns to guess each next word. It is an apprentice studying old workshop manuals.
+  Nobody ever tells it whether *its own* answer was good.
+- **Reinforcement**: the model writes its own answer, something **scores** it (the *reward*),
+  and the model is nudged toward the answers that scored well. It is the apprentice fixing real
+  cars and getting a thumbs up or down from the customer.
+
+The new ingredient is the reward. Everything interesting, and everything that goes wrong, is
+about how that reward is built.
+
+The judge in `evals/` is not RL: it grades finished models and never changes one.
+
+### 14.2: One step of GRPO
+
+GRPO (Group Relative Policy Optimisation) is a simple recipe. The model is called the
+**policy**: the thing that chooses words. One step in `rl/grpo.py`:
+
+1. Take 4 training questions.
+2. For each, have the model write **8 different replies** (sampling, so they differ).
+3. **Score** all 32 replies (`rl/reward.py`).
+4. For each question, the **advantage** of a reply is how much it beat the average of its 7
+   siblings, in units of how spread out the scores were. Better than its siblings: positive.
+   Worse: negative. Comparing within a group means no separate "value model" is needed.
+5. Compute the **log-probability** of each reply: how likely the model thought its own words
+   were. Push it up for positive advantage, down for negative: `loss = -advantage * log-prob`.
+6. Add a **KL penalty**: a measure of how far the model has drifted from the frozen starting
+   copy (v10). It is a leash, so chasing the reward can't turn the model into gibberish.
+   `beta` (0.04) is how short the leash is.
+7. One optimiser step. Repeat 250 times.
+
+Plain English: *write a few answers, see which did best, make those more likely, stay close to
+where you started.*
+
+### 14.3: The reward we used
+
+On topic and clean (`rl/reward.py`):
+
+- +0.5 if the reply mentions the question's own topic (fuel, brakes, and so on)
+- -0.5 for each *other* topic it mentions (this is "leakage" from `evals/`)
+- penalties for empty, very short or very long replies, and for repeating itself
+
+The length rules are there on purpose. Without them, "say almost nothing" scores well
+because there is nothing to get wrong.
+
+### 14.4: How we knew whether it worked
+
+An RL result is easy to fool yourself with, so the setup mattered more than the loop:
+
+- **Held-out questions.** Training used questions from the corpus; scoring used the 143 + 36
+  eval questions the model never trained on.
+- **A control run.** Same loop, but the rewards are *shuffled* so they carry no information.
+  If the control improves as much as the real run, the real run proved nothing.
+- **Seeds.** One run could be luck. Three real seeds, compared with the three v10 retrains we
+  already had, show the spread you get from chance alone.
+- **A measure the model never saw.** The pairwise judge. Reward going up only proves the model
+  learned what it was paid for.
+
+### 14.5: What happened, and the lesson
+
+- The reward rose in all three real seeds and not in the controls. Leakage on the balanced
+  questions fell from about 45% of replies to about 15%.
+- But the judge did not prefer the new models over v10, and on the short symptom questions it
+  preferred v10. The replies stay on topic and are still wrong ("a clean filter like the MGB").
+- One seed made 59% of its reply words copies of the question's words, against 34% for v10.
+  Repeating the question is a cheap way to earn "mentions the topic".
+
+That last point has a name: **reward hacking** (also Goodhart's law: when a measure becomes the
+target, it stops being a good measure). The model did exactly what it was paid for. The reward,
+not the model, was the weak part: a keyword list is a stand-in for "a good answer", and the
+model found the gap.
+
+Practical rules this gives you:
+
+1. A reward you can compute cheaply is usually a proxy. Ask how the model could score well
+   *without* doing what you meant.
+2. Always run a no-signal control and a measure that is not the reward.
+3. RL changes behaviour (what the model chooses to say). It does not add knowledge.
+4. Single runs mislead: compare against the spread of same-recipe runs.
+
+### 14.6: Where the code is, and what to read first
+
+- `rl/reward.py` (49 lines): the whole reward. Start here.
+- `rl/grpo.py`: `sample_group` (writes the 8 replies), `token_logprobs` (how likely the model
+  found its own words), and the loop in `main` (advantage, loss, KL, step).
+- `tests/test_rl_reward.py`: one test per rule of the reward.
+- `model/gpt.py` is unchanged; `rl/grpo.py` re-implements "logits at every position" because
+  `GPT.forward` only returns the last position when it isn't given targets.
+
+### 14.7: Things to try next (not done)
+
+- A sturdier reward: for example, whether a reply agrees with facts you can check in the MOT
+  manual text already in the training data.
+- Hand-score some RL replies yourself and see whether you agree with the judge.
+- Turn the leash up (a bigger `--beta`) and see whether the question-echoing goes away.
+
+---
+
+**Last updated:** May 21, 2026 (Part 14 added December 2026)  
 **Current status:** Small model training (10M params)  
 **Corpus size:** 141K tokens (27 Wikipedia articles + 57 forum posts)
 

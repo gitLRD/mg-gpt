@@ -41,6 +41,8 @@ The end-to-end stack:
 
 **Noise and post-release checks.** Re-training v10 twice with new seeds (same data and recipe) moves val loss by 0.03 and flips the balanced-set leakage verdict, so `python3 -m evals.seed_spread v10 v10_seedB v10_seedC -- CANDIDATE...` reports each candidate against that spread (the gate's thresholds are unchanged). `python3 -m evals.make_manifest CANDIDATE` writes the gate manifest from the standard file names. After a deploy, `python3 -m evals.live_canary --n 36` sends sampled questions to the live site (logging off) and checks empty-reply rate, median length and latency; `python3 -m evals.pull_qlog` collects the questions visitors chose to log into a gitignored file (only 1 so far, so there is no real-question eval yet). `eval_mg.py --topic-penalty X` tries a generation-time nudge away from other topics' words (tested at 1.0 and 2.0: removes the words it is told to avoid, answers no better, not deployed; `python3 -m evals.penalty_check` re-scores without the penalised words). The gate's word list has ordinary-English misfires ("seal" counted as oil, "different" as gearbox, "mounting points" as electrical); `python3 -m evals.lexicon_check v10 v10_seedB v10_seedC -- CANDIDATE...` re-scores with a stricter list, and the gate itself is unchanged. Write-up: [docs/EVAL_CASE_STUDY.md](docs/EVAL_CASE_STUDY.md).
 
+**Reinforcement-learning experiment (not deployed).** Everything else here is supervised training. `rl/grpo.py` is a from-scratch GRPO loop (the model writes 8 replies per question, `rl/reward.py` scores them on staying on topic and replying cleanly, better-than-average replies are reinforced, a KL leash keeps it near v10) run from the v10 weights: 3 real seeds and 2 scrambled-reward controls, 250 steps each, about 55 minutes a run on the Mac's GPU. The reward rose in every real seed and not in the controls, and balanced-set leakage fell from 41-48% to 14-16% of replies. The pairwise judge did not prefer them to v10 (balanced 32-46% of decided pairs, symptom 23-31%; v10 reseeds sit near 50%), and one seed copied the question's words (59% overlap vs 34%), so it learned the reward, not better answers. Run `python -m rl.grpo --name NAME --seed 0` (add `--shuffle-reward` for a control). Write-up: [docs/RL_CASE_STUDY.md](docs/RL_CASE_STUDY.md); explainer: Part 14 of [GUIDE.md](GUIDE.md).
+
 [WRITEUP.md](WRITEUP.md) covers two bugs found by measuring: a validation split cut by position rather than by thread, and a trailing space in the prompt that made the live bot reply with nothing about two-thirds of the time.
 
 ## Project structure
@@ -99,7 +101,9 @@ mg-gpt/
 ├── train.py                     ← training loop: cosine LR, early stopping, --init-from for fine-tuning
 ├── evals/                       ← topic lexicon, topic_report, question builder, Qwen labeller, release_gate + make_manifest, pairwise_judge,
 │                                  seed_spread (noise check), lexicon_check (stricter-word-list sensitivity), live_canary + pull_qlog (post-release), topic_bias + penalty_check (generation-time penalty experiment) (tests in tests/)
+├── rl/                          ← small GRPO reinforcement-learning loop: reward.py (the score), grpo.py (the loop) (tests/test_rl_reward.py)
 ├── docs/EVAL_CASE_STUDY.md      ← write-up of the eval work: what it caught, what it could not (DRAFT)
+├── docs/RL_CASE_STUDY.md        ← write-up of the RL experiment: reward rose, answers did not get better (DRAFT)
 ├── eval_mg.py                   ← fixed-prompt eval: val loss, empty-reply rate, coherence proxies
 ├── judge_mg.py                  ← blind LLM-judge (local Qwen via LM Studio) scoring eval_mg replies 1-5
 └── generate.py                  ← interactive local inference
