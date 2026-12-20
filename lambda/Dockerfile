@@ -1,4 +1,4 @@
-FROM public.ecr.aws/lambda/python:3.11
+FROM public.ecr.aws/lambda/python:3.15
 
 # Copy requirements and install
 COPY lambda/requirements.txt ${LAMBDA_TASK_ROOT}/
