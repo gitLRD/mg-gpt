@@ -36,6 +36,13 @@ Deploy MG-GPT as a serverless chat application on AWS using Lambda, API Gateway 
 - AWS CLI configured (`aws configure`)
 - Training completed: `checkpoints/ckpt_best.pt` exists
 
+## Runtime
+
+The image is built on `public.ecr.aws/lambda/python:3.15` (Amazon Linux 2023)
+with CPU-only PyTorch wheels. The GPT-2 tokeniser files are downloaded at build
+time into `/opt/tiktoken` (`TIKTOKEN_CACHE_DIR`). Upgrade Python, torch, numpy
+and tiktoken together: each needs wheels for the others' versions.
+
 ## Setup
 
 ### 1. Initialize Terraform
