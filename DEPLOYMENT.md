@@ -31,7 +31,8 @@ Deploy MG-GPT as a serverless chat application on AWS using Lambda, API Gateway 
 ## Prerequisites
 
 - AWS Account with appropriate permissions
-- Terraform installed (`brew install terraform`)
+- Terraform 1.8 or newer (`brew install hashicorp/tap/terraform`; the core
+  Homebrew formula stops at 1.5.7). Providers: AWS 6.x, Cloudflare 5.19+
 - Docker installed
 - AWS CLI configured (`aws configure`)
 - Training completed: `checkpoints/ckpt_best.pt` exists
@@ -45,6 +46,12 @@ cd terraform
 terraform init
 terraform plan
 ```
+
+**Upgrading from the old providers (AWS 5 / Cloudflare 4):** back up
+`terraform.tfstate`, then run `terraform init -upgrade` and `terraform plan`.
+The `moved` blocks in `main.tf` carry the two `cloudflare_record` resources over
+to `cloudflare_dns_record`; the plan should show updates only, nothing added or
+destroyed. Once applied, older Terraform versions cannot read the state.
 
 ### 2. Deploy Infrastructure
 
