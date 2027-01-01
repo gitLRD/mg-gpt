@@ -1,12 +1,15 @@
 terraform {
+  # 1.8+ is needed for the cross-type `moved` blocks below.
+  required_version = ">= 1.8"
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version = "~> 6.0"
     }
     cloudflare = {
       source  = "cloudflare/cloudflare"
-      version = "~> 4.0"
+      version = "~> 5.19" # 5.19+ upgrades v4 state automatically
     }
   }
 }
@@ -273,7 +276,7 @@ resource "aws_acm_certificate" "website" {
   }
 }
 
-resource "cloudflare_record" "cert_validation" {
+resource "cloudflare_dns_record" "cert_validation" {
   for_each = {
     for dvo in aws_acm_certificate.website.domain_validation_options : dvo.domain_name => {
       name   = dvo.resource_record_name
@@ -294,7 +297,19 @@ resource "cloudflare_record" "cert_validation" {
 resource "aws_acm_certificate_validation" "website" {
   provider                = aws.us_east_1
   certificate_arn         = aws_acm_certificate.website.arn
-  validation_record_fqdns = [for record in cloudflare_record.cert_validation : record.hostname]
+  validation_record_fqdns = [for record in cloudflare_dns_record.cert_validation : record.name]
+}
+
+# Cloudflare provider v5 renamed cloudflare_record; these keep the existing
+# DNS records in place instead of destroying and recreating them.
+moved {
+  from = cloudflare_record.cert_validation
+  to   = cloudflare_dns_record.cert_validation
+}
+
+moved {
+  from = cloudflare_record.website
+  to   = cloudflare_dns_record.website
 }
 
 # ---- CloudFront Origin Access Control ----
@@ -397,7 +412,7 @@ resource "aws_cloudfront_distribution" "website" {
 
 # ---- Cloudflare DNS Record ----
 
-resource "cloudflare_record" "website" {
+resource "cloudflare_dns_record" "website" {
   zone_id = var.cloudflare_zone_id
   name    = var.domain_name
   content = aws_cloudfront_distribution.website.domain_name
